@@ -36,6 +36,7 @@ lab_labels <- tibble::tribble(
   "samples",  "variante",                   "Variante",
 
   "batch",    "day",                        "Prozess-\ndauer",
+  "batch",    "days",                       "Prozess-\ndauer",
   "batch",    "biogas_yield_odm_k",         "Y_{B}\n[LN kg oTM^{-1}]",
   "batch",    "methane_yield_odm_k",        "Y_{M}\n[LN kg oTM^{-1}]",
   "batch",    "methane_perc",               "Methan\ngehalt\n[Vol%]",
