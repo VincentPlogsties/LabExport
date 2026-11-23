@@ -1,0 +1,21 @@
+Package: LabExport
+Title: Export Lab Results to Excel and Word
+Version: 0.1.0
+Authors@R: person("First", "Last", email = "first.last@example.com", role = c("aut", "cre"))
+Description: Shared helpers to export lab result lists to Excel/RDS, build
+    formatted 'flextable' tables for Word reports and simple 'ggplot2' plots. Used by
+    LabAssistant, BatchtestResults and related projects.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports:
+    flextable,
+    ggplot2,
+    grid,
+    officer,
+    openxlsx,
+    tibble
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
