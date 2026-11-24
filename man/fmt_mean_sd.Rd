@@ -2,17 +2,20 @@
 % Please edit documentation in R/fmt_mean_sd.R
 \name{fmt_mean_sd}
 \alias{fmt_mean_sd}
-\title{Format a column as "mean ± sd"}
+\alias{fmt_mean_span}
+\title{Summarise a column as "mean ± sd" or "mean (min-max)"}
 \usage{
 fmt_mean_sd(x, digits = 2, decimal.mark = ",", sep = "\\n± ", na = "–")
+
+fmt_mean_span(x, digits = 2, decimal.mark = ",", sep = "\\n", na = "–")
 }
 \arguments{
 \item{x}{Numeric vector.}
 
 \item{digits, decimal.mark}{Passed to \code{\link[=fmt_num]{fmt_num()}}.}
 
-\item{sep}{Separator between mean and sd. Default \code{"\\n± "}
-(line break, then "± ").}
+\item{sep}{Separator between the mean and the spread. Default
+\code{"\\n± "} for \code{fmt_mean_sd()} and \code{"\\n"} for \code{fmt_mean_span()}.}
 
 \item{na}{String returned when \code{x} has no non-missing values.
 Default \code{"–"} (en dash); use \code{""} for an empty cell.}
@@ -21,15 +24,22 @@ Default \code{"–"} (en dash); use \code{""} for an empty cell.}
 Character scalar.
 }
 \description{
-Summarises a numeric vector into one string, e.g. for
+Turn a numeric vector into one formatted string, e.g. for
 \code{dplyr::summarise(dplyr::across(dplyr::where(is.numeric), fmt_mean_sd))}.
 Missing values are dropped first (like \code{na.rm = TRUE}). With no
 non-missing value the result is \code{na}; with exactly one value only the
-mean is returned (no sd).
+mean is returned.
+}
+\details{
+\itemize{
+\item \code{fmt_mean_sd()}:   \code{"55,10\\n± 0,80"}
+\item \code{fmt_mean_span()}: \code{"55,10\\n(54,30-55,90)"}
+}
 }
 \examples{
 fmt_mean_sd(c(1.2, 1.4, NA))
 fmt_mean_sd(5)
 fmt_mean_sd(NA_real_)
 fmt_mean_sd(c(55.12, 54.8), digits = 1, sep = " ± ")
+fmt_mean_span(c(54.3, 55.1, 55.9), digits = 1)
 }
