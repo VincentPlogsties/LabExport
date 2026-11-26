@@ -21,10 +21,11 @@
 #' @param theme A ggplot2 theme. Default [theme_excel()].
 #' @param y_linebreaks Logical. Keep the line breaks of the y label (as
 #'   defined in `labels`)? Default `FALSE`: line breaks are removed.
-#' @param y_label Optional y-axis title as text, e.g. a variable value.
-#'   Overrides the lookup in `labels`. Markup (`_{}`, `^{}`) works here too.
-#' @param y_wrap Optional number of characters: wrap the y-axis title at
-#'   spaces so no line is longer than this. Replaces existing line breaks.
+#' @param legend_wrap Optional number of characters: wrap legend entries
+#'   at spaces so no line is longer than this. Default `NULL` (no wrap).
+#' @param legend_nrow Number of legend rows. Default `1`.
+#' @param x_wrap (`point_plot()` only) Number of characters to wrap the
+#'   category names on the x-axis at spaces. Default `10`; `NULL` = no wrap.
 #' @return A ggplot object. Save it with [save_plot()].
 #' @examples
 #' df <- data.frame(day = rep(1:5, 2), y = c(1:5, 2:6), sd = 0.3,
@@ -39,9 +40,9 @@ NULL
 line_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_colors,
                       labels = lab_labels, title = NULL, ylim = NULL,
                       theme = theme_excel(), y_linebreaks = FALSE,
-                      y_label = NULL, y_wrap = NULL) {
+                      legend_wrap = NULL, legend_nrow = 1) {
   base_plot(data, x, y, colour, y_sd, colours, labels, title, ylim, theme,
-            y_linebreaks, y_label, y_wrap,
+            y_linebreaks, legend_wrap, legend_nrow,
             geom = ggplot2::geom_line(linewidth = 0.7), errorbar_width = 0.15)
 }
 
@@ -50,17 +51,18 @@ line_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_co
 point_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_colors,
                        labels = lab_labels, title = NULL, ylim = NULL,
                        theme = theme_excel(), y_linebreaks = FALSE,
-                      y_label = NULL, y_wrap = NULL) {
+                       legend_wrap = NULL, legend_nrow = 1, x_wrap = 10) {
+  x_labels <- if (is.null(x_wrap)) ggplot2::waiver() else scales::label_wrap(x_wrap)
   base_plot(data, x, y, colour, y_sd, colours, labels, title, ylim, theme,
-            y_linebreaks, y_label, y_wrap,
+            y_linebreaks, legend_wrap, legend_nrow,
             geom = ggplot2::geom_point(size = 1.5), errorbar_width = 0.2) +
-    ggplot2::scale_x_discrete(drop = FALSE, labels = scales::label_wrap(10))
+    ggplot2::scale_x_discrete(drop = FALSE, labels = x_labels)
 }
 
 #' @importFrom ggplot2 .data
 #' @noRd
 base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
-                      theme, y_linebreaks, y_label, y_wrap, geom,
+                      theme, y_linebreaks, legend_wrap, legend_nrow, geom,
                       errorbar_width) {
   missing_cols <- setdiff(c(x, y, colour, y_sd), names(data))
   if (length(missing_cols) > 0) {
@@ -83,22 +85,23 @@ base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
     )
   }
   axis <- lookup_labels(c(x, y), labels)
-  y_title <- if (is.null(y_label)) axis[[2]] else as.character(y_label)
-  if (!is.null(y_wrap)) {
-    y_title <- scales::label_wrap(y_wrap)(y_title)
-    y_linebreaks <- TRUE
-  }
   p <- p + geom +
     ggplot2::labs(title = title,
                   x = plot_label(axis[[1]]),
-                  y = plot_label(y_title, keep_linebreaks = y_linebreaks),
+                  y = plot_label(axis[[2]], keep_linebreaks = y_linebreaks),
                   colour = NULL) +
     theme +
     ggplot2::theme(legend.position = "bottom") +
-    ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1))
-  n_levels <- if (is.null(colour)) 0L else nlevels(data[[colour]])
-  if (!is.null(colours) && n_levels > 0L && n_levels <= length(colours)) {
-    p <- p + ggplot2::scale_colour_manual(values = colours)
+    ggplot2::guides(colour = ggplot2::guide_legend(nrow = legend_nrow))
+
+  if (!is.null(colour)) {
+    legend_labels <- if (is.null(legend_wrap)) ggplot2::waiver() else scales::label_wrap(legend_wrap)
+    enough_colours <- !is.null(colours) && nlevels(data[[colour]]) <= length(colours)
+    if (enough_colours) {
+      p <- p + ggplot2::scale_colour_manual(values = colours, labels = legend_labels)
+    } else {
+      p <- p + ggplot2::scale_colour_discrete(labels = legend_labels)
+    }
   }
   if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
   p

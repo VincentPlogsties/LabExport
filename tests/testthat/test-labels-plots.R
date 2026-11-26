@@ -68,13 +68,14 @@ test_that("plot_label keeps line breaks on request", {
   expect_silent(ggplot2::ggplot_build(p))
 })
 
-test_that("y_label and y_wrap", {
-  long <- "blende=keine Behandlung Zielfeuchte=keine Behandlung"
-  p <- line_plot(df, "day", "y", y_label = long, y_wrap = 25)
-  expect_equal(p$labels$y, "blende=keine Behandlung\nZielfeuchte=keine\nBehandlung")
-  p2 <- line_plot(df, "day", "y", y_label = factor("ungesiebt, feucht"))
-  expect_equal(p2$labels$y, "ungesiebt, feucht")
-  p3 <- line_plot(df, "y", "day", y_wrap = 10)   # label from table, wrapped
-  expect_equal(p3$labels$y, "Prozess-\ndauer")
-  expect_silent(ggplot2::ggplot_build(p))
+test_that("legend_wrap, legend_nrow and x_wrap", {
+  long <- data.frame(day = rep(1:3, 2), y = 1:6,
+                     v = rep(c("blende=25 Zielfeuchte=40", "blende=15 Zielfeuchte=40"), each = 3))
+  p <- line_plot(long, "day", "y", colour = "v", legend_wrap = 12, legend_nrow = 2)
+  b <- ggplot2::ggplot_build(p)
+  expect_equal(b$plot$scales$get_scales("colour")$get_labels(),
+               c("blende=25\nZielfeuchte=40", "blende=15\nZielfeuchte=40"))
+  expect_equal(p$labels$y, "y")   # y axis untouched
+  p2 <- point_plot(long, "v", "y", x_wrap = NULL)
+  expect_silent(ggplot2::ggplot_build(p2))
 })
