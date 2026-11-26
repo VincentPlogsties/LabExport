@@ -55,3 +55,26 @@ test_that("header labels: later entries override", {
   ft <- flextable::flextable(data.frame(day = 1))
   expect_s3_class(apply_formatted_header_labels(ft, override), "flextable")
 })
+
+test_that("plot_label keeps line breaks on request", {
+  expect_equal(plot_label("Prozess-\ndauer", keep_linebreaks = TRUE), "Prozess-\ndauer")
+  stacked <- plot_label("Y_{M}\n[LN kg oTM^{-1}]", keep_linebreaks = TRUE)
+  expect_true(is.call(stacked))
+  expect_equal(deparse(stacked),
+               'displaystyle(atop("Y"["M"], "[LN kg oTM"^"-1" * "]"))')
+  three <- plot_label("A\nB_{k}\nC", keep_linebreaks = TRUE)
+  expect_equal(deparse(three), 'displaystyle(atop("A", atop("B"["k"], "C")))')
+  p <- line_plot(df, "day", "y", y_linebreaks = TRUE)
+  expect_silent(ggplot2::ggplot_build(p))
+})
+
+test_that("y_label and y_wrap", {
+  long <- "blende=keine Behandlung Zielfeuchte=keine Behandlung"
+  p <- line_plot(df, "day", "y", y_label = long, y_wrap = 25)
+  expect_equal(p$labels$y, "blende=keine Behandlung\nZielfeuchte=keine\nBehandlung")
+  p2 <- line_plot(df, "day", "y", y_label = factor("ungesiebt, feucht"))
+  expect_equal(p2$labels$y, "ungesiebt, feucht")
+  p3 <- line_plot(df, "y", "day", y_wrap = 10)   # label from table, wrapped
+  expect_equal(p3$labels$y, "Prozess-\ndauer")
+  expect_silent(ggplot2::ggplot_build(p))
+})

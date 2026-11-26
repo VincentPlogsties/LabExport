@@ -16,7 +16,10 @@ line_plot(
   labels = lab_labels,
   title = NULL,
   ylim = NULL,
-  theme = theme_excel()
+  theme = theme_excel(),
+  y_linebreaks = FALSE,
+  y_label = NULL,
+  y_wrap = NULL
 )
 
 point_plot(
@@ -29,7 +32,10 @@ point_plot(
   labels = lab_labels,
   title = NULL,
   ylim = NULL,
-  theme = theme_excel()
+  theme = theme_excel(),
+  y_linebreaks = FALSE,
+  y_label = NULL,
+  y_wrap = NULL
 )
 }
 \arguments{
@@ -53,6 +59,15 @@ order). Default \link{excel_colors}; ignored with more than 8 levels
 \item{ylim}{Optional numeric length-2 y-axis zoom (data are kept).}
 
 \item{theme}{A ggplot2 theme. Default \code{\link[=theme_excel]{theme_excel()}}.}
+
+\item{y_linebreaks}{Logical. Keep the line breaks of the y label (as
+defined in \code{labels})? Default \code{FALSE}: line breaks are removed.}
+
+\item{y_label}{Optional y-axis title as text, e.g. a variable value.
+Overrides the lookup in \code{labels}. Markup (\verb{_\{\}}, \verb{^\{\}}) works here too.}
+
+\item{y_wrap}{Optional number of characters: wrap the y-axis title at
+spaces so no line is longer than this. Replaces existing line breaks.}
 }
 \value{
 A ggplot object. Save it with \code{\link[=save_plot]{save_plot()}}.

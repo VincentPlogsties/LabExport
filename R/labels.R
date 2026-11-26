@@ -60,10 +60,30 @@ dedupe_labels <- function(labels) {
   labels[!duplicated(names(labels), fromLast = TRUE)]
 }
 
-#' Flatten line breaks for plot axis titles, then convert markup
+#' Prepare a label for a plot axis title
+#'
+#' Default: line breaks are removed (`"-\n"` dropped, `"\n"` -> space).
+#' With `keep_linebreaks = TRUE` they are kept; labels with markup are then
+#' stacked line by line with plotmath `atop()`, since plotmath has no
+#' line breaks.
 #' @noRd
-plot_label <- function(label) {
-  label <- gsub("-\n", "", label, fixed = TRUE)
-  label <- gsub("\n", " ", label, fixed = TRUE)
-  markup_to_plotmath(label)
+plot_label <- function(label, keep_linebreaks = FALSE) {
+  if (!keep_linebreaks) {
+    label <- gsub("-\n", "", label, fixed = TRUE)
+    label <- gsub("\n", " ", label, fixed = TRUE)
+    return(markup_to_plotmath(label))
+  }
+
+  label_lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  has_markup  <- grepl("[_^]\\{[^}]*\\}", label)
+  if (!has_markup || length(label_lines) < 2) {
+    return(markup_to_plotmath(label))
+  }
+
+  line_exprs <- lapply(label_lines, markup_to_plotmath)
+  stacked <- line_exprs[[length(line_exprs)]]
+  for (i in rev(seq_len(length(line_exprs) - 1))) {
+    stacked <- call("atop", line_exprs[[i]], stacked)
+  }
+  call("displaystyle", stacked)
 }
