@@ -117,5 +117,6 @@ lab_labels <- tibble::tribble(
   "analytik", "gaer_koef",                  "VK\n[-]",
 
   "plots",    "methane_yield_odm_mean",     "Methane yield (L kg^{-1} ODM)",
+  "plots",    "methane_yield_odm_k_mean",   "Methane yield (L kg^{-1} ODM)",
   "plots",    "methane_perc_mean",          "CH_{4}-Gehalt [%]"
 )

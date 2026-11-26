@@ -85,7 +85,11 @@ defined in \code{labels})? Default \code{FALSE}: line breaks are removed.}
 \item{legend_wrap}{Optional number of characters: wrap legend entries
 at spaces so no line is longer than this. Default \code{NULL} (no wrap).}
 
-\item{legend_nrow}{Number of legend rows. Default \code{1}.}
+\item{legend_nrow}{Number of legend rows. Default \code{1}.
+
+The legend is hidden when \code{colour} is the same column as \code{x}, since
+it would only repeat the x-axis categories. To show it anyway, add
+\code{+ ggplot2::theme(legend.position = "bottom")}.}
 
 \item{x_wrap}{(\code{point_plot()}, \code{bar_plot()}) Number of characters to wrap the
 category names on the x-axis at spaces. Default \code{10}; \code{NULL} = no wrap.}

@@ -27,6 +27,10 @@
 #' @param legend_wrap Optional number of characters: wrap legend entries
 #'   at spaces so no line is longer than this. Default `NULL` (no wrap).
 #' @param legend_nrow Number of legend rows. Default `1`.
+#'
+#'   The legend is hidden when `colour` is the same column as `x`, since
+#'   it would only repeat the x-axis categories. To show it anyway, add
+#'   `+ ggplot2::theme(legend.position = "bottom")`.
 #' @param x_wrap (`point_plot()`, `bar_plot()`) Number of characters to wrap the
 #'   category names on the x-axis at spaces. Default `10`; `NULL` = no wrap.
 #' @return A ggplot object. Save it with [save_plot()].
@@ -147,6 +151,10 @@ base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
     } else {
       p <- p + ggplot2::scale_colour_discrete(labels = legend_labels)
     }
+  }
+  # legend only repeats the x-axis categories -> not needed
+  if (identical(colour, x)) {
+    p <- p + ggplot2::theme(legend.position = "none")
   }
   if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
   p

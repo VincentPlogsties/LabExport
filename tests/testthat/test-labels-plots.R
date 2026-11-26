@@ -93,3 +93,10 @@ test_that("bar_plot: fill, dodge, error bars on top", {
   p3 <- bar_plot(df, "variante", "y")   # no colour
   expect_silent(ggplot2::ggplot_build(p3))
 })
+
+test_that("legend hidden when colour equals x", {
+  hidden <- point_plot(df, "variante", "y", colour = "variante")
+  expect_equal(hidden$theme$legend.position, "none")
+  shown <- bar_plot(df, "day", "y", colour = "variante")
+  expect_equal(shown$theme$legend.position, "bottom")
+})
