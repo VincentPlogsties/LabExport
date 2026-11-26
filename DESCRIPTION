@@ -1,6 +1,6 @@
 Package: LabExport
-Title: Export Lab Results to Excel and Word
-Version: 0.1.0
+Title: Export Lab Results to Excel, Word and PowerPoint
+Version: 0.4.0
 Authors@R: person("First", "Last", email = "first.last@example.com", role = c("aut", "cre"))
 Description: Shared helpers to export lab result lists to Excel/RDS, build
     formatted 'flextable' tables for Word reports and simple 'ggplot2' plots. Used by
@@ -15,7 +15,8 @@ Imports:
     officer,
     openxlsx,
     scales,
-    tibble
+    tibble,
+    tools
 Suggests:
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
