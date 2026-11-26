@@ -2,6 +2,7 @@
 
 export(add_group_lines)
 export(apply_formatted_header_labels)
+export(bar_plot)
 export(excel_colors)
 export(export_results)
 export(fmt_mean_sd)

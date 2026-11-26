@@ -4,6 +4,7 @@
 \alias{lab_plots}
 \alias{line_plot}
 \alias{point_plot}
+\alias{bar_plot}
 \title{Simple line and point plots}
 \usage{
 line_plot(
@@ -23,6 +24,23 @@ line_plot(
 )
 
 point_plot(
+  data,
+  x,
+  y,
+  colour = NULL,
+  y_sd = NULL,
+  colours = excel_colors,
+  labels = lab_labels,
+  title = NULL,
+  ylim = NULL,
+  theme = theme_excel(),
+  y_linebreaks = FALSE,
+  legend_wrap = NULL,
+  legend_nrow = 1,
+  x_wrap = 10
+)
+
+bar_plot(
   data,
   x,
   y,
@@ -69,7 +87,7 @@ at spaces so no line is longer than this. Default \code{NULL} (no wrap).}
 
 \item{legend_nrow}{Number of legend rows. Default \code{1}.}
 
-\item{x_wrap}{(\code{point_plot()} only) Number of characters to wrap the
+\item{x_wrap}{(\code{point_plot()}, \code{bar_plot()}) Number of characters to wrap the
 category names on the x-axis at spaces. Default \code{10}; \code{NULL} = no wrap.}
 }
 \value{
@@ -84,6 +102,9 @@ so the same label table serves tables and plots.
 \item \code{line_plot()}: lines over a continuous \code{x} (e.g. yield over days).
 \item \code{point_plot()}: one point per category on \code{x} (e.g. CH4 content per
 variant).
+\item \code{bar_plot()}: one bar per category on \code{x}, coloured via \code{fill}. If
+\code{colour} is a different column than \code{x}, bars are grouped side by
+side (dodged).
 }
 }
 \examples{
@@ -91,4 +112,6 @@ df <- data.frame(day = rep(1:5, 2), y = c(1:5, 2:6), sd = 0.3,
                  variante = rep(c("A", "B"), each = 5))
 line_plot(df, "day", "y", colour = "variante", y_sd = "sd")
 point_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
+bar_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
+bar_plot(df[df$day \%in\% c(3, 5), ], "day", "y", colour = "variante", y_sd = "sd")
 }

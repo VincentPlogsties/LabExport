@@ -79,3 +79,17 @@ test_that("legend_wrap, legend_nrow and x_wrap", {
   p2 <- point_plot(long, "v", "y", x_wrap = NULL)
   expect_silent(ggplot2::ggplot_build(p2))
 })
+
+test_that("bar_plot: fill, dodge, error bars on top", {
+  p <- bar_plot(df, "day", "y", colour = "variante", y_sd = "sd")
+  expect_s3_class(p, "ggplot")
+  b <- ggplot2::ggplot_build(p)
+  expect_true("fill" %in% names(p$mapping))
+  expect_equal(class(p$layers[[1]]$geom)[1], "GeomCol")
+  expect_equal(class(p$layers[[2]]$geom)[1], "GeomErrorbar")
+  expect_true(is.factor(p$data$day))
+  p2 <- bar_plot(df[df$day == 1, ], "variante", "y", colour = "variante", legend_wrap = 5)
+  expect_silent(ggplot2::ggplot_build(p2))
+  p3 <- bar_plot(df, "variante", "y")   # no colour
+  expect_silent(ggplot2::ggplot_build(p3))
+})

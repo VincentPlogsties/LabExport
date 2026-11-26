@@ -6,6 +6,9 @@
 #' * `line_plot()`: lines over a continuous `x` (e.g. yield over days).
 #' * `point_plot()`: one point per category on `x` (e.g. CH4 content per
 #'   variant).
+#' * `bar_plot()`: one bar per category on `x`, coloured via `fill`. If
+#'   `colour` is a different column than `x`, bars are grouped side by
+#'   side (dodged).
 #'
 #' @param data A data frame.
 #' @param x,y Column names (strings).
@@ -24,7 +27,7 @@
 #' @param legend_wrap Optional number of characters: wrap legend entries
 #'   at spaces so no line is longer than this. Default `NULL` (no wrap).
 #' @param legend_nrow Number of legend rows. Default `1`.
-#' @param x_wrap (`point_plot()` only) Number of characters to wrap the
+#' @param x_wrap (`point_plot()`, `bar_plot()`) Number of characters to wrap the
 #'   category names on the x-axis at spaces. Default `10`; `NULL` = no wrap.
 #' @return A ggplot object. Save it with [save_plot()].
 #' @examples
@@ -32,6 +35,8 @@
 #'                  variante = rep(c("A", "B"), each = 5))
 #' line_plot(df, "day", "y", colour = "variante", y_sd = "sd")
 #' point_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
+#' bar_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
+#' bar_plot(df[df$day %in% c(3, 5), ], "day", "y", colour = "variante", y_sd = "sd")
 #' @name lab_plots
 NULL
 
@@ -59,11 +64,37 @@ point_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_c
     ggplot2::scale_x_discrete(drop = FALSE, labels = x_labels)
 }
 
+#' @rdname lab_plots
+#' @export
+bar_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_colors,
+                     labels = lab_labels, title = NULL, ylim = NULL,
+                     theme = theme_excel(), y_linebreaks = FALSE,
+                     legend_wrap = NULL, legend_nrow = 1, x_wrap = 10) {
+  x_labels <- if (is.null(x_wrap)) ggplot2::waiver() else scales::label_wrap(x_wrap)
+  # x is plotted as categories, also if it is numeric (e.g. day)
+  if (!is.factor(data[[x]])) {
+    data[[x]] <- factor(data[[x]], levels = unique(data[[x]]))
+  }
+  dodge <- ggplot2::position_dodge(width = 0.9)
+
+  base_plot(data, x, y, colour, y_sd, colours, labels, title, ylim, theme,
+            y_linebreaks, legend_wrap, legend_nrow,
+            geom = ggplot2::geom_col(position = dodge, width = 0.8),
+            errorbar_width = 0.2,
+            colour_aes = "fill",
+            errorbar_position = dodge,
+            errorbar_on_top = TRUE) +
+    ggplot2::scale_x_discrete(drop = FALSE, labels = x_labels) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05)))
+}
+
 #' @importFrom ggplot2 .data
 #' @noRd
 base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
                       theme, y_linebreaks, legend_wrap, legend_nrow, geom,
-                      errorbar_width) {
+                      errorbar_width, colour_aes = "colour",
+                      errorbar_position = "identity",
+                      errorbar_on_top = FALSE) {
   missing_cols <- setdiff(c(x, y, colour, y_sd), names(data))
   if (length(missing_cols) > 0) {
     stop("Column(s) not in `data`: ", paste(missing_cols, collapse = ", "),
@@ -71,34 +102,48 @@ base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
   }
   mapping <- ggplot2::aes(x = .data[[x]], y = .data[[y]])
   if (!is.null(colour)) {
-    mapping$colour <- ggplot2::aes(colour = .data[[colour]])$colour
+    mapping[[colour_aes]] <- ggplot2::aes(colour = .data[[colour]])$colour
     if (!is.factor(data[[colour]])) {
       data[[colour]] <- factor(data[[colour]], levels = unique(data[[colour]]))
     }
   }
-  p <- ggplot2::ggplot(data, mapping)
+  errorbar_layer <- NULL
   if (!is.null(y_sd)) {
-    p <- p + ggplot2::geom_errorbar(
+    errorbar_layer <- ggplot2::geom_errorbar(
       ggplot2::aes(ymin = .data[[y]] - .data[[y_sd]],
                    ymax = .data[[y]] + .data[[y_sd]]),
-      width = errorbar_width, linewidth = 0.2, colour = "black"
+      width = errorbar_width, linewidth = 0.2, colour = "black",
+      position = errorbar_position
     )
   }
+
+  # error bars below lines/points, but on top of bars
+  p <- ggplot2::ggplot(data, mapping)
+  if (errorbar_on_top) {
+    p <- p + geom + errorbar_layer
+  } else {
+    p <- p + errorbar_layer + geom
+  }
+
   axis <- lookup_labels(c(x, y), labels)
-  p <- p + geom +
+  p <- p +
     ggplot2::labs(title = title,
                   x = plot_label(axis[[1]]),
                   y = plot_label(axis[[2]], keep_linebreaks = y_linebreaks),
-                  colour = NULL) +
+                  colour = NULL, fill = NULL) +
     theme +
     ggplot2::theme(legend.position = "bottom") +
-    ggplot2::guides(colour = ggplot2::guide_legend(nrow = legend_nrow))
+    ggplot2::guides(colour = ggplot2::guide_legend(nrow = legend_nrow),
+                    fill   = ggplot2::guide_legend(nrow = legend_nrow))
 
   if (!is.null(colour)) {
     legend_labels <- if (is.null(legend_wrap)) ggplot2::waiver() else scales::label_wrap(legend_wrap)
     enough_colours <- !is.null(colours) && nlevels(data[[colour]]) <= length(colours)
     if (enough_colours) {
-      p <- p + ggplot2::scale_colour_manual(values = colours, labels = legend_labels)
+      p <- p + ggplot2::scale_discrete_manual(colour_aes, values = colours,
+                                              labels = legend_labels)
+    } else if (colour_aes == "fill") {
+      p <- p + ggplot2::scale_fill_discrete(labels = legend_labels)
     } else {
       p <- p + ggplot2::scale_colour_discrete(labels = legend_labels)
     }
