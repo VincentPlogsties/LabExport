@@ -1,61 +1,63 @@
-#' Export plots to a PowerPoint file
+#' Export plots and tables to a PowerPoint file
 #'
-#' Puts one plot per slide (layout "Title and Content"), centred below
-#' the slide title. Accepts either ggplot objects or saved image files.
+#' Puts one element per slide (layout "Title and Content"), centred below
+#' the slide title. Works like [export_docx()]: elements can be ggplot
+#' objects, flextables or paths to image files (e.g. PNGs from
+#' [save_plot()]), mixed in one list.
 #'
-#' @param plots A named list of ggplot objects (e.g. collected with
-#'   `purrr::imap()` + [save_plot()]) **or** a character vector of PNG
-#'   file paths (e.g. from `list.files("plots", full.names = TRUE)`).
-#' @param file Path of the `.pptx` to write. Its folder is created if
-#'   missing; an existing file is overwritten.
-#' @param titles Slide titles, one per plot. Default: the list names, or
-#'   the file names without extension for PNG paths. `NULL` entries or
-#'   `""` give slides without title text.
-#' @param width,height Size of the plot on the slide in cm. Default
-#'   22.5 x 15 cm: fills the default 4:3 slide and has the same 3:2
-#'   ratio as [save_plot()] PNGs, so they are not distorted. If you save
-#'   PNGs in another ratio, set these to match.
+#' @param items A named list of ggplots, flextables and/or image file
+#'   paths, or a character vector of image paths (e.g. from
+#'   `list.files("plots", full.names = TRUE)`). Names are used as slide
+#'   titles; unnamed image paths get their file name without extension.
+#' @param file File name, e.g. `"yields.pptx"`.
+#' @param dir Output directory (created if needed). Default `"."`.
+#' @param titles Add each element name as slide title? Default `TRUE`.
+#' @param date Prefix the file name with today's date (`YYYYMMDD_`)?
+#'   Default `TRUE`.
+#' @param width,height Size of plots and images on the slide in cm.
+#'   Default 22.5 x 15 cm: fills the default 4:3 slide and has the same
+#'   3:2 ratio as [save_plot()] PNGs, so they are not distorted. If you
+#'   save PNGs in another ratio, set these to match. Tables keep their
+#'   own size.
 #' @param template Optional path to a `.pptx` to use as design (e.g. your
 #'   institute template). Default `NULL`: officer's blank template.
 #' @param layout,master Slide layout and master name in the template.
 #'   Defaults fit officer's blank template; see
 #'   `officer::layout_summary(officer::read_pptx(template))` for yours.
-#' @return Invisibly returns `file`.
+#' @return The file path, invisibly.
 #' @examples
 #' \dontrun{
 #' # slide title = list name, so the plot title can be left out
 #' plots <- lst_variante |>
 #'   purrr::imap(\(df, name) line_plot(df, "day", "y"))
-#' export_pptx(plots, "plots/yields.pptx")
+#' export_pptx(plots, "yields.pptx", dir = "plots")
 #'
 #' # or from saved PNGs
 #' export_pptx(list.files("plots", pattern = "yields", full.names = TRUE),
-#'             "plots/yields.pptx")
+#'             "yields.pptx", dir = "plots")
 #' }
 #' @export
-export_pptx <- function(plots, file, titles = NULL, width = 22.5, height = 15,
-                        template = NULL, layout = "Title and Content",
-                        master = "Office Theme") {
-  plots_are_files <- is.character(plots)
-  if (plots_are_files) {
-    missing_files <- plots[!file.exists(plots)]
-    if (length(missing_files) > 0) {
-      stop("File(s) not found: ", paste(missing_files, collapse = ", "),
-           call. = FALSE)
+export_pptx <- function(items, file, dir = ".", titles = TRUE, date = TRUE,
+                        width = 22.5, height = 15, template = NULL,
+                        layout = "Title and Content", master = "Office Theme") {
+  # a character vector of image paths is allowed as well as a list
+  if (is.character(items)) {
+    if (is.null(names(items))) {
+      names(items) <- tools::file_path_sans_ext(basename(items))
     }
-  } else if (!is.list(plots) || !all(vapply(plots, ggplot2::is.ggplot, logical(1)))) {
-    stop("`plots` must be a list of ggplot objects or a character vector ",
-         "of image file paths.", call. = FALSE)
+    items <- as.list(items)
   }
-
-  if (is.null(titles)) {
-    titles <- if (plots_are_files) {
-      tools::file_path_sans_ext(basename(plots))
-    } else {
-      names(plots)
-    }
+  if (!is.list(items) || inherits(items, "flextable") ||
+      is_ggplot_object(items) || is.null(names(items))) {
+    stop("`items` must be a named list, e.g. list(Ertrag = p), ",
+         "or a character vector of image paths.", call. = FALSE)
   }
-  if (is.null(titles)) titles <- rep("", length(plots))
+  item_types <- vapply(items, docx_item_type, character(1))
+  if (any(item_types == "unknown")) {
+    bad <- names(items)[item_types == "unknown"]
+    stop("Not a flextable, ggplot or existing image file: ",
+         paste(bad, collapse = ", "), call. = FALSE)
+  }
 
   pres <- officer::read_pptx(template)
   slide <- officer::slide_size(pres)
@@ -70,21 +72,27 @@ export_pptx <- function(plots, file, titles = NULL, width = 22.5, height = 15,
     height = height_in
   )
 
-  for (i in seq_along(plots)) {
+  for (i in seq_along(items)) {
     pres <- officer::add_slide(pres, layout = layout, master = master)
-    pres <- officer::ph_with(pres, value = titles[[i]],
-                             location = officer::ph_location_type("title"))
-    plot_value <- if (plots_are_files) {
-      officer::external_img(plots[[i]], width = width_in, height = height_in)
-    } else {
-      plots[[i]]
+    if (titles) {
+      pres <- officer::ph_with(pres, value = names(items)[i],
+                               location = officer::ph_location_type("title"))
     }
-    pres <- officer::ph_with(pres, value = plot_value, location = plot_location)
+    item_value <- switch(item_types[[i]],
+                         image     = officer::external_img(items[[i]], width = width_in,
+                                                           height = height_in),
+                         # PowerPoint ignores Word's autofit layout -> set column widths
+                         # from the content
+                         flextable = flextable::autofit(items[[i]]),
+                         ggplot    = items[[i]]
+    )
+    pres <- officer::ph_with(pres, value = item_value, location = plot_location)
   }
 
-  output_dir <- dirname(file)
-  if (!dir.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
-  print(pres, target = file)
-  message("PPTX written: ", file)
-  invisible(file)
+  if (date) file <- paste0(format(Sys.Date(), "%Y%m%d"), "_", file)
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  path <- file.path(dir, file)
+  print(pres, target = path)
+  message("PPTX written: ", path)
+  invisible(path)
 }

@@ -2,12 +2,14 @@
 % Please edit documentation in R/export_pptx.R
 \name{export_pptx}
 \alias{export_pptx}
-\title{Export plots to a PowerPoint file}
+\title{Export plots and tables to a PowerPoint file}
 \usage{
 export_pptx(
-  plots,
+  items,
   file,
-  titles = NULL,
+  dir = ".",
+  titles = TRUE,
+  date = TRUE,
   width = 22.5,
   height = 15,
   template = NULL,
@@ -16,21 +18,25 @@ export_pptx(
 )
 }
 \arguments{
-\item{plots}{A named list of ggplot objects (e.g. collected with
-\code{purrr::imap()} + \code{\link[=save_plot]{save_plot()}}) \strong{or} a character vector of PNG
-file paths (e.g. from \code{list.files("plots", full.names = TRUE)}).}
+\item{items}{A named list of ggplots, flextables and/or image file
+paths, or a character vector of image paths (e.g. from
+\code{list.files("plots", full.names = TRUE)}). Names are used as slide
+titles; unnamed image paths get their file name without extension.}
 
-\item{file}{Path of the \code{.pptx} to write. Its folder is created if
-missing; an existing file is overwritten.}
+\item{file}{File name, e.g. \code{"yields.pptx"}.}
 
-\item{titles}{Slide titles, one per plot. Default: the list names, or
-the file names without extension for PNG paths. \code{NULL} entries or
-\code{""} give slides without title text.}
+\item{dir}{Output directory (created if needed). Default \code{"."}.}
 
-\item{width, height}{Size of the plot on the slide in cm. Default
-22.5 x 15 cm: fills the default 4:3 slide and has the same 3:2
-ratio as \code{\link[=save_plot]{save_plot()}} PNGs, so they are not distorted. If you save
-PNGs in another ratio, set these to match.}
+\item{titles}{Add each element name as slide title? Default \code{TRUE}.}
+
+\item{date}{Prefix the file name with today's date (\code{YYYYMMDD_})?
+Default \code{TRUE}.}
+
+\item{width, height}{Size of plots and images on the slide in cm.
+Default 22.5 x 15 cm: fills the default 4:3 slide and has the same
+3:2 ratio as \code{\link[=save_plot]{save_plot()}} PNGs, so they are not distorted. If you
+save PNGs in another ratio, set these to match. Tables keep their
+own size.}
 
 \item{template}{Optional path to a \code{.pptx} to use as design (e.g. your
 institute template). Default \code{NULL}: officer's blank template.}
@@ -40,21 +46,23 @@ Defaults fit officer's blank template; see
 \code{officer::layout_summary(officer::read_pptx(template))} for yours.}
 }
 \value{
-Invisibly returns \code{file}.
+The file path, invisibly.
 }
 \description{
-Puts one plot per slide (layout "Title and Content"), centred below
-the slide title. Accepts either ggplot objects or saved image files.
+Puts one element per slide (layout "Title and Content"), centred below
+the slide title. Works like \code{\link[=export_docx]{export_docx()}}: elements can be ggplot
+objects, flextables or paths to image files (e.g. PNGs from
+\code{\link[=save_plot]{save_plot()}}), mixed in one list.
 }
 \examples{
 \dontrun{
 # slide title = list name, so the plot title can be left out
 plots <- lst_variante |>
   purrr::imap(\(df, name) line_plot(df, "day", "y"))
-export_pptx(plots, "plots/yields.pptx")
+export_pptx(plots, "yields.pptx", dir = "plots")
 
 # or from saved PNGs
 export_pptx(list.files("plots", pattern = "yields", full.names = TRUE),
-            "plots/yields.pptx")
+            "yields.pptx", dir = "plots")
 }
 }
