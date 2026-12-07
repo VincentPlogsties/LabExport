@@ -92,7 +92,6 @@ bar_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_col
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05)))
 }
 
-#' @importFrom ggplot2 .data
 #' @noRd
 base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
                       theme, y_linebreaks, legend_wrap, legend_nrow, geom,

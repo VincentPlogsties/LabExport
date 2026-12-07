@@ -5,10 +5,12 @@ Authors@R: person("First", "Last", email = "first.last@example.com", role = c("a
 Description: Shared helpers to export lab result lists to Excel/RDS, build
     formatted 'flextable' tables for Word reports and simple 'ggplot2' plots. Used by
     LabAssistant, BatchtestResults and related projects.
-License: GPL (>= 3)
+License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
+    dplyr (>= 1.0.0),
+    rlang,
     flextable,
     ggplot2,
     grid,
@@ -19,5 +21,7 @@ Imports:
     tools
 Suggests:
     testthat (>= 3.0.0)
+Depends:
+    R (>= 4.1.0)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0
