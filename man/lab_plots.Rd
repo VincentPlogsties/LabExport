@@ -54,7 +54,8 @@ bar_plot(
   y_linebreaks = FALSE,
   legend_wrap = NULL,
   legend_nrow = 1,
-  x_wrap = 10
+  x_wrap = 10,
+  position = c("dodge", "stack", "fill")
 )
 }
 \arguments{
@@ -93,6 +94,13 @@ it would only repeat the x-axis categories. To show it anyway, add
 
 \item{x_wrap}{(\code{point_plot()}, \code{bar_plot()}) Number of characters to wrap the
 category names on the x-axis at spaces. Default \code{10}; \code{NULL} = no wrap.}
+
+\item{position}{(\code{bar_plot()} only) How bars with the same \code{x} are
+arranged: \code{"dodge"} (side by side, default), \code{"stack"} (on top of
+each other) or \code{"fill"} (stacked, scaled to 100 \%; y-axis in percent,
+titled \code{"Anteil [\%]"} -- change with \code{+ ggplot2::labs(y = "Massenanteil [\%]")}).
+Error bars (\code{y_sd}) are only drawn with \code{"dodge"}; stacked bars
+have no meaningful place for them.}
 }
 \value{
 A ggplot object. Save it with \code{\link[=save_plot]{save_plot()}}.
@@ -107,8 +115,9 @@ so the same label table serves tables and plots.
 \item \code{point_plot()}: one point per category on \code{x} (e.g. CH4 content per
 variant).
 \item \code{bar_plot()}: one bar per category on \code{x}, coloured via \code{fill}. If
-\code{colour} is a different column than \code{x}, bars are grouped side by
-side (dodged).
+\code{colour} is a different column than \code{x}, the bars per \code{x} are shown
+side by side (\code{position = "dodge"}), stacked (\code{"stack"}) or stacked
+to 100 \% (\code{"fill"}).
 }
 }
 \examples{
@@ -118,4 +127,6 @@ line_plot(df, "day", "y", colour = "variante", y_sd = "sd")
 point_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
 bar_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
 bar_plot(df[df$day \%in\% c(3, 5), ], "day", "y", colour = "variante", y_sd = "sd")
+bar_plot(df[df$day \%in\% c(3, 5), ], "day", "y", colour = "variante", position = "stack")
+bar_plot(df[df$day \%in\% c(3, 5), ], "day", "y", colour = "variante", position = "fill")
 }

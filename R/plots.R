@@ -7,8 +7,9 @@
 #' * `point_plot()`: one point per category on `x` (e.g. CH4 content per
 #'   variant).
 #' * `bar_plot()`: one bar per category on `x`, coloured via `fill`. If
-#'   `colour` is a different column than `x`, bars are grouped side by
-#'   side (dodged).
+#'   `colour` is a different column than `x`, the bars per `x` are shown
+#'   side by side (`position = "dodge"`), stacked (`"stack"`) or stacked
+#'   to 100 % (`"fill"`).
 #'
 #' @param data A data frame.
 #' @param x,y Column names (strings).
@@ -31,6 +32,12 @@
 #'   The legend is hidden when `colour` is the same column as `x`, since
 #'   it would only repeat the x-axis categories. To show it anyway, add
 #'   `+ ggplot2::theme(legend.position = "bottom")`.
+#' @param position (`bar_plot()` only) How bars with the same `x` are
+#'   arranged: `"dodge"` (side by side, default), `"stack"` (on top of
+#'   each other) or `"fill"` (stacked, scaled to 100 %; y-axis in percent,
+#'   titled `"Anteil [%]"` -- change with `+ ggplot2::labs(y = "Massenanteil [%]")`).
+#'   Error bars (`y_sd`) are only drawn with `"dodge"`; stacked bars
+#'   have no meaningful place for them.
 #' @param x_wrap (`point_plot()`, `bar_plot()`) Number of characters to wrap the
 #'   category names on the x-axis at spaces. Default `10`; `NULL` = no wrap.
 #' @return A ggplot object. Save it with [save_plot()].
@@ -41,6 +48,8 @@
 #' point_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
 #' bar_plot(df[df$day == 5, ], "variante", "y", colour = "variante", y_sd = "sd")
 #' bar_plot(df[df$day %in% c(3, 5), ], "day", "y", colour = "variante", y_sd = "sd")
+#' bar_plot(df[df$day %in% c(3, 5), ], "day", "y", colour = "variante", position = "stack")
+#' bar_plot(df[df$day %in% c(3, 5), ], "day", "y", colour = "variante", position = "fill")
 #' @name lab_plots
 NULL
 
@@ -73,24 +82,48 @@ point_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_c
 bar_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_colors,
                      labels = lab_labels, title = NULL, ylim = NULL,
                      theme = theme_excel(), y_linebreaks = FALSE,
-                     legend_wrap = NULL, legend_nrow = 1, x_wrap = 10) {
+                     legend_wrap = NULL, legend_nrow = 1, x_wrap = 10,
+                     position = c("dodge", "stack", "fill")) {
+  position <- match.arg(position)
   x_labels <- if (is.null(x_wrap)) ggplot2::waiver() else scales::label_wrap(x_wrap)
   # x is plotted as categories, also if it is numeric (e.g. day)
   if (!is.factor(data[[x]])) {
     data[[x]] <- factor(data[[x]], levels = unique(data[[x]]))
   }
-  dodge <- ggplot2::position_dodge(width = 0.9)
 
-  base_plot(data, x, y, colour, y_sd, colours, labels, title, ylim, theme,
-            y_linebreaks, legend_wrap, legend_nrow,
-            geom = ggplot2::geom_col(position = dodge, width = 0.8),
-            errorbar_width = 0.2,
-            colour_aes = "fill",
-            errorbar_position = dodge,
-            errorbar_on_top = TRUE) +
-    ggplot2::scale_x_discrete(drop = FALSE, labels = x_labels) +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05)))
+  if (position != "dodge" && !is.null(y_sd)) {
+    warning("Error bars are not drawn for position = \"", position,
+            "\"; `y_sd` is ignored.", call. = FALSE)
+    y_sd <- NULL
+  }
+
+  bar_position <- switch(position,
+                         dodge = ggplot2::position_dodge(width = 0.9),
+                         stack = ggplot2::position_stack(),
+                         fill  = ggplot2::position_fill()
+  )
+
+  p <- base_plot(data, x, y, colour, y_sd, colours, labels, title, ylim, theme,
+                 y_linebreaks, legend_wrap, legend_nrow,
+                 geom = ggplot2::geom_col(position = bar_position, width = 0.8),
+                 errorbar_width = 0.2,
+                 colour_aes = "fill",
+                 errorbar_position = bar_position,
+                 errorbar_on_top = TRUE) +
+    ggplot2::scale_x_discrete(drop = FALSE, labels = x_labels)
+
+  if (position == "fill") {
+    p <- p +
+      ggplot2::scale_y_continuous(labels = scales::label_percent(suffix = ""),
+                                  expand = ggplot2::expansion(mult = c(0, 0))) +
+      ggplot2::labs(y = "Anteil [%]")
+  } else {
+    p <- p +
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05)))
+  }
+  p
 }
+
 
 #' @noRd
 base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,

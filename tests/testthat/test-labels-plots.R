@@ -100,3 +100,19 @@ test_that("legend hidden when colour equals x", {
   shown <- bar_plot(df, "day", "y", colour = "variante")
   expect_equal(shown$theme$legend.position, "bottom")
 })
+
+test_that("bar_plot position: stack and fill", {
+  stacked <- bar_plot(df, "day", "y", colour = "variante", position = "stack")
+  expect_s3_class(stacked$layers[[1]]$position, "PositionStack")
+  expect_silent(ggplot2::ggplot_build(stacked))
+
+  filled <- bar_plot(df, "day", "y", colour = "variante", position = "fill")
+  expect_s3_class(filled$layers[[1]]$position, "PositionFill")
+  expect_equal(filled$labels$y, "Anteil [%]")
+  built <- ggplot2::ggplot_build(filled)
+  expect_equal(max(built$data[[1]]$ymax), 1)
+
+  expect_warning(bar_plot(df, "day", "y", colour = "variante", y_sd = "sd",
+                          position = "stack"), "y_sd")
+  expect_error(bar_plot(df, "day", "y", position = "pie"))
+})
