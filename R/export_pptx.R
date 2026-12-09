@@ -40,13 +40,18 @@
 export_pptx <- function(items, file, dir = ".", titles = TRUE, date = TRUE,
                         width = 22.5, height = 15, template = NULL,
                         layout = "Title and Content", master = "Office Theme") {
-  # a character vector of image paths is allowed as well as a list
+  # --- Check the input --------------------------------------------------
+  # A character vector of image paths is allowed as well as a list.
+  # Unnamed paths get their file name (without .png) as slide title, then
+  # the vector is turned into a list like all other input.
   if (is.character(items)) {
     if (is.null(names(items))) {
       names(items) <- tools::file_path_sans_ext(basename(items))
     }
     items <- as.list(items)
   }
+  # Same checks as in export_docx(): a named list, and every element must
+  # be a flextable, ggplot or existing image file
   if (!is.list(items) || inherits(items, "flextable") ||
       is_ggplot_object(items) || is.null(names(items))) {
     stop("`items` must be a named list, e.g. list(Ertrag = p), ",
@@ -59,12 +64,18 @@ export_pptx <- function(items, file, dir = ".", titles = TRUE, date = TRUE,
          paste(bad, collapse = ", "), call. = FALSE)
   }
 
+  # --- Presentation and position of the element -------------------------
+  # Start from the template (or officer's blank one) and read its slide
+  # size, so the position also fits templates with other slide sizes
   pres <- officer::read_pptx(template)
   slide <- officer::slide_size(pres)
+
+  # officer works in inches
   width_in  <- width / 2.54
   height_in <- height / 2.54
-  # centred horizontally, placed at the bottom with a small margin so the
-  # title above stays free
+
+  # Same position on every slide: centred horizontally, placed at the
+  # bottom with a small margin (0.2 inch) so the title above stays free
   plot_location <- officer::ph_location(
     left   = (slide$width - width_in) / 2,
     top    = slide$height - height_in - 0.2,
@@ -72,12 +83,17 @@ export_pptx <- function(items, file, dir = ".", titles = TRUE, date = TRUE,
     height = height_in
   )
 
+  # --- One slide per element --------------------------------------------
   for (i in seq_along(items)) {
     pres <- officer::add_slide(pres, layout = layout, master = master)
+
+    # Slide title into the layout's title placeholder
     if (titles) {
       pres <- officer::ph_with(pres, value = names(items)[i],
                                location = officer::ph_location_type("title"))
     }
+    # Prepare the element for ph_with(): images need their size as
+    # external_img(); ggplots are drawn at the size of plot_location
     item_value <- switch(item_types[[i]],
                          image     = officer::external_img(items[[i]], width = width_in,
                                                            height = height_in),
@@ -89,9 +105,12 @@ export_pptx <- function(items, file, dir = ".", titles = TRUE, date = TRUE,
     pres <- officer::ph_with(pres, value = item_value, location = plot_location)
   }
 
+  # --- Write the file ---------------------------------------------------
+  # Optional date prefix, e.g. 20261208_yields.pptx
   if (date) file <- paste0(format(Sys.Date(), "%Y%m%d"), "_", file)
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   path <- file.path(dir, file)
+  # print() on an officer presentation writes it to disk
   print(pres, target = path)
   message("PPTX written: ", path)
   invisible(path)

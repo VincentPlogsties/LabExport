@@ -6,22 +6,35 @@
 #' @return A flextable paragraph (see [flextable::as_paragraph()]).
 #' @keywords internal
 build_header_paragraph <- function(label_text) {
+  # --- Split the label into markup and plain text -----------------------
+  # Markup is "_" or "^" followed by {...}, e.g. "_{4}" or "^{-1}".
+  # Example "CH_{4} [m^{3}]":
+  #   markup_tokens  = "_{4}", "^{3}"
+  #   plain_segments = "CH", " [m", "]"
+  # Plain segments and markup tokens alternate: plain 1, markup 1,
+  # plain 2, markup 2, ... (a plain segment can be "").
   markup_pattern <- "[_^]\\{[^}]*\\}"
   markup_matches <- gregexpr(markup_pattern, label_text)
   markup_tokens  <- regmatches(label_text, markup_matches)[[1]]
   plain_segments <- regmatches(label_text, markup_matches, invert = TRUE)[[1]]
 
+  # --- Turn the pieces into formatted chunks, in their original order ---
   paragraph_chunks <- list()
   for (i in seq_along(plain_segments)) {
+    # Plain text as a normal chunk (empty segments are skipped)
     if (nzchar(plain_segments[i])) {
       paragraph_chunks <- c(paragraph_chunks, list(flextable::as_chunk(plain_segments[i])))
     }
+    # The markup token that follows this plain segment, if any:
+    # strip "_{" / "^{" and "}", then format as sub- or superscript
     if (i <= length(markup_tokens)) {
       markup_content <- substr(markup_tokens[i], 3, nchar(markup_tokens[i]) - 1)
       format_chunk <- if (startsWith(markup_tokens[i], "_")) flextable::as_sub else flextable::as_sup
       paragraph_chunks <- c(paragraph_chunks, list(format_chunk(markup_content)))
     }
   }
+  # as_paragraph() takes the chunks as separate arguments, so the list
+  # is passed with do.call()
   do.call(flextable::as_paragraph, paragraph_chunks)
 }
 
@@ -35,8 +48,15 @@ build_header_paragraph <- function(label_text) {
 #' @return The modified flextable.
 #' @export
 apply_formatted_header_labels <- function(ft, header_labels) {
+  # Label table or named vector -> named vector, one label per key
   header_labels <- dedupe_labels(header_labels)
+
+  # Only columns that are in the table and have a label; all other
+  # headers keep the column name
   columns_to_label <- intersect(names(header_labels), ft$col_keys)
+
+  # Replace each header cell with the formatted label (compose() keeps
+  # the cell, but swaps its content)
   for (column_key in columns_to_label) {
     ft <- flextable::compose(
       ft, j = column_key, part = "header",
@@ -54,10 +74,21 @@ apply_formatted_header_labels <- function(ft, header_labels) {
 #' @return The modified flextable.
 #' @export
 add_group_lines <- function(ft, data, group_cols) {
+  # One key per row from all grouping columns, e.g. "A\r2024". "\r" is
+  # used as separator because it never appears in real values, so
+  # different groups can't end up with the same key.
   group_key <- do.call(paste, c(data[group_cols], sep = "\r"))
+
+  # Compare each row with the next one: where the key changes, a group
+  # ends. The last row gets NA as "next", so no line is drawn below the
+  # table's last row (the table border is already there).
   next_key  <- c(group_key[-1], NA)
   last_row_of_group <- which(group_key != next_key)
+
+  # Only one group -> nothing to separate
   if (length(last_row_of_group) == 0L) return(ft)
+
+  # Grey line below the last row of each group
   flextable::hline(
     ft, i = last_row_of_group, part = "body",
     border = officer::fp_border(color = "grey40", width = 1)
@@ -81,16 +112,24 @@ add_group_lines <- function(ft, data, group_cols) {
 #'         id_cols = "probe", group_cols = "probe")
 #' @export
 make_ft <- function(data, labels = lab_labels, id_cols = NULL, group_cols = NULL) {
+  # ID columns that actually exist in data (others are ignored silently)
   left_cols <- intersect(id_cols, names(data))
+
+  # Table with formatted header labels (labels = NULL: raw column names)
   ft <- flextable::flextable(data)
   if (!is.null(labels)) ft <- apply_formatted_header_labels(ft, labels)
+
+  # Standard look: font size 10 in the body; full page width with column
+  # widths set by Word ("autofit"); everything centred
   ft <- ft |>
     flextable::fontsize(size = 10, part = "body") |>
     flextable::set_table_properties(layout = "autofit", width = 1) |>
     flextable::align(align = "center", part = "all")
+  # ID columns (sample names etc.) read better left-aligned
   if (length(left_cols) > 0) {
     ft <- flextable::align(ft, j = left_cols, align = "left", part = "all")
   }
+  # Optional lines between groups; skipped if a grouping column is missing
   if (length(group_cols) > 0 && all(group_cols %in% names(data))) {
     ft <- add_group_lines(ft, data, group_cols)
   }
