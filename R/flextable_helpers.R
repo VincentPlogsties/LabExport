@@ -105,15 +105,33 @@ add_group_lines <- function(ft, data, group_cols) {
 #' @param id_cols Optional character vector of columns to left-align.
 #' @param group_cols Optional character vector; a line is drawn after
 #'   each group, see [add_group_lines()].
+#' @param digits Optional number of decimals. If given, all double columns
+#'   except `id_cols` are formatted with [fmt_num()] (decimal comma);
+#'   missing values become empty cells. Integer columns (e.g. counts) are
+#'   left as they are. Default `NULL`: no formatting.
+#' @param bold_label Rows containing this text in any column are bold,
+#'   e.g. the summary rows from [add_total()]. Default `"Total"`; `NULL`
+#'   for none.
 #' @return A flextable.
 #' @examples
 #' df <- data.frame(probe = c("A", "A", "B"), ch4 = c(55.1, 54.8, 56.2))
 #' make_ft(df, labels = list(ch4 = "CH_{4} [%]"),
-#'         id_cols = "probe", group_cols = "probe")
+#'         id_cols = "probe", group_cols = "probe", digits = 1)
 #' @export
-make_ft <- function(data, labels = lab_labels, id_cols = NULL, group_cols = NULL) {
+make_ft <- function(data, labels = lab_labels, id_cols = NULL, group_cols = NULL,
+                    digits = NULL, bold_label = "Total") {
   # ID columns that actually exist in data (others are ignored silently)
   left_cols <- intersect(id_cols, names(data))
+
+  # Optional number formatting: decimal comma, fixed decimals, NA -> empty
+  # cell. Only doubles: integers (counts) and ID columns stay as they are.
+  if (!is.null(digits)) {
+    data <- dplyr::mutate(
+      data,
+      dplyr::across(dplyr::where(is.double) & !dplyr::any_of(left_cols),
+                    \(v) ifelse(is.na(v), "", fmt_num(v, digits)))
+    )
+  }
 
   # Table with formatted header labels (labels = NULL: raw column names)
   ft <- flextable::flextable(data)
@@ -132,6 +150,12 @@ make_ft <- function(data, labels = lab_labels, id_cols = NULL, group_cols = NULL
   # Optional lines between groups; skipped if a grouping column is missing
   if (length(group_cols) > 0 && all(group_cols %in% names(data))) {
     ft <- add_group_lines(ft, data, group_cols)
+  }
+  # Bold summary rows: every row with bold_label in any cell, e.g. the
+  # "Total" rows from add_total()
+  if (!is.null(bold_label) && nrow(data) > 0) {
+    bold_rows <- which(apply(data == bold_label, 1, any, na.rm = TRUE))
+    if (length(bold_rows) > 0) ft <- flextable::bold(ft, i = bold_rows)
   }
   ft
 }

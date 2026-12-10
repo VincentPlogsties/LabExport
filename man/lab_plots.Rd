@@ -98,7 +98,7 @@ category names on the x-axis at spaces. Default \code{10}; \code{NULL} = no wrap
 \item{position}{(\code{bar_plot()} only) How bars with the same \code{x} are
 arranged: \code{"dodge"} (side by side, default), \code{"stack"} (on top of
 each other) or \code{"fill"} (stacked, scaled to 100 \%; y-axis in percent,
-titled \code{"Anteil [\%]"} -- change with \code{+ ggplot2::labs(y = "Massenanteil [\%]")}).
+titled \code{"Anteil [\%]"} -- change with \code{+ ggplot2::labs(y = ...)}).
 Error bars (\code{y_sd}) are only drawn with \code{"dodge"}; stacked bars
 have no meaningful place for them.}
 }

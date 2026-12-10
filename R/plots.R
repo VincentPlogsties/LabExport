@@ -154,7 +154,6 @@ bar_plot <- function(data, x, y, colour = NULL, y_sd = NULL, colours = excel_col
 #' Builds the plot from column names: mapping, error bars, axis titles,
 #' theme, legend and colours. The calling function passes the geom and
 #' adds its own scales afterwards.
-#' @importFrom ggplot2 .data
 #' @noRd
 base_plot <- function(data, x, y, colour, y_sd, colours, labels, title, ylim,
                       theme, y_linebreaks, legend_wrap, legend_nrow, geom,

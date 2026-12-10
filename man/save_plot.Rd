@@ -35,7 +35,39 @@ File name is \verb{<name>[_<suffix>].png}, with every run of characters
 other than letters/digits replaced by \verb{_}.
 }
 \examples{
-\dontrun{
-line_plot(df, "day", "y") |> save_plot("Projekt A", suffix = "yields")
-}
+plot_dir <- file.path(tempdir(), "plots")
+
+# simple: plot and save in one pipe
+df <- data.frame(day = 1:5, y = c(1, 3, 4, 4.5, 5))
+line_plot(df, "day", "y") |>
+  save_plot("Projekt A", suffix = "yields", dir = plot_dir)
+
+# one plot per group, with extra ggplot2 elements added before saving.
+# `+` binds weaker than `|>`, so build the plot first, then save it.
+results <- data.frame(
+  versuch  = rep(c("Versuch 1", "Versuch 2"), each = 3),
+  variante = rep(c("Referenz", "Blende 15", "Blende 25"), times = 2),
+  methane_yield_odm_k_mean = c(290, 310, 330, 280, 300, 320),
+  methane_yield_odm_k_sd   = c(10, 12, 9, 11, 8, 10)
+)
+colors_variante <- c(Referenz = "#A5A5A5", "Blende 15" = "#4472C4",
+                     "Blende 25" = "#ED7D31")
+
+split(results, results$versuch) |>
+  purrr::iwalk(\(df, name) {
+    p <- bar_plot(
+      df,
+      x       = "variante",
+      y       = "methane_yield_odm_k_mean",
+      colour  = "variante",
+      colours = colors_variante,
+      y_sd    = "methane_yield_odm_k_sd",
+      title   = name
+    ) +
+      ggplot2::theme(legend.position = "bottom") +
+      ggplot2::geom_hline(yintercept = 300, linetype = "dashed")
+
+    save_plot(p, paste0("ext_vars_", name), suffix = "final_yields",
+              dir = plot_dir)
+  })
 }

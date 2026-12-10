@@ -4,7 +4,14 @@
 \alias{make_ft}
 \title{Create a standard report flextable}
 \usage{
-make_ft(data, labels = lab_labels, id_cols = NULL, group_cols = NULL)
+make_ft(
+  data,
+  labels = lab_labels,
+  id_cols = NULL,
+  group_cols = NULL,
+  digits = NULL,
+  bold_label = "Total"
+)
 }
 \arguments{
 \item{data}{A data frame.}
@@ -16,6 +23,15 @@ Defaults to \link{lab_labels}; use \code{NULL} for raw column names.}
 
 \item{group_cols}{Optional character vector; a line is drawn after
 each group, see \code{\link[=add_group_lines]{add_group_lines()}}.}
+
+\item{digits}{Optional number of decimals. If given, all double columns
+except \code{id_cols} are formatted with \code{\link[=fmt_num]{fmt_num()}} (decimal comma);
+missing values become empty cells. Integer columns (e.g. counts) are
+left as they are. Default \code{NULL}: no formatting.}
+
+\item{bold_label}{Rows containing this text in any column are bold,
+e.g. the summary rows from \code{\link[=add_total]{add_total()}}. Default \code{"Total"}; \code{NULL}
+for none.}
 }
 \value{
 A flextable.
@@ -26,5 +42,5 @@ Autofit layout, font size 10, centred values; ID columns left-aligned.
 \examples{
 df <- data.frame(probe = c("A", "A", "B"), ch4 = c(55.1, 54.8, 56.2))
 make_ft(df, labels = list(ch4 = "CH_{4} [\%]"),
-        id_cols = "probe", group_cols = "probe")
+        id_cols = "probe", group_cols = "probe", digits = 1)
 }
